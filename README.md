@@ -1,36 +1,26 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Ann Levi Creations · Pre-order site
 
-## Getting Started
+A pre-order storefront for the Jael Collection. Customers pick pieces and sizes, place a pre-order, and pay by bank transfer using their order code as the narration. The owner view counts what to produce.
 
-First, run the development server:
+Built with Next.js 16, TypeScript, Tailwind CSS v4 and Framer Motion.
+
+## Run locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- Shop: http://localhost:3000
+- Owner view: http://localhost:3000/admin (passcode from `ADMIN_PASSCODE` in `.env.local`, default `annlevi`)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Where things live
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `src/components/` – storefront sections and the owner dashboard (`admin/`)
+- `src/app/api/` – `store` (public catalogue), `orders` (place and look up orders), `admin` (owner actions)
+- `src/lib/store.ts` – data storage and the seed catalogue
+- `public/products/` – product photos (AI-generated placeholders; swap for real shots)
 
-## Learn More
+## Before deploying
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Orders are saved to `data/store.json` on the server. That works locally but not on serverless hosts such as Vercel, where the file system does not persist. Replace `src/lib/store.ts` with a database (for example Supabase or Postgres) and set a strong `ADMIN_PASSCODE` before going live.
