@@ -21,6 +21,12 @@ npm run dev
 - `src/lib/store.ts` – data storage and the seed catalogue
 - `public/products/` – product photos (AI-generated placeholders; swap for real shots)
 
-## Before deploying
+## Deploying on Vercel
 
-Orders are saved to `data/store.json` on the server. That works locally but not on serverless hosts such as Vercel, where the file system does not persist. Replace `src/lib/store.ts` with a database (for example Supabase or Postgres) and set a strong `ADMIN_PASSCODE` before going live.
+Locally, data is saved to `data/store.json`. Vercel's file system is read-only, so production uses Upstash Redis:
+
+1. In the Vercel project, open **Storage → Create Database → Upstash (Redis)**, create a free database and connect it to this project. This adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`. `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` also work.
+2. In **Settings → Environment Variables**, add `ADMIN_PASSCODE` with a strong passcode. The owner view stays locked in production until it is set.
+3. Redeploy.
+
+Without a database, the shop still loads, but placing an order shows "the shop's database isn't connected".
