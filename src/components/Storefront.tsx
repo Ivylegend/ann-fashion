@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowDown, AtSign, Scissors, Ruler, MessageCircle, ShoppingBag } from "lucide-react";
 import type { Order, OrderItem, Product, PublicSettings } from "@/lib/types";
-import { money } from "@/lib/format";
 import { Swatch } from "./Swatch";
 import { ProductCard } from "./ProductCard";
 import { OrderSection } from "./OrderSection";
@@ -159,9 +158,6 @@ export function Storefront({ settings, products }: { settings: PublicSettings; p
               Shop the collection
               <ArrowDown className="h-4 w-4 transition group-hover:translate-y-0.5" />
             </a>
-            <span className="text-sm text-muted">
-              From <strong className="text-ink">{money(Math.min(...products.map((p) => p.price)), settings.currency)}</strong>
-            </span>
           </motion.div>
         </div>
 
