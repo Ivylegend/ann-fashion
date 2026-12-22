@@ -228,9 +228,9 @@ export function Storefront({ settings, products }: { settings: PublicSettings; p
           <p className="max-w-xs text-sm text-muted">Prices are per piece. Pick a size and add as many as you like to one order.</p>
         </div>
         {!settings.preordersOpen && <ClosedNotice settings={settings} />}
-        <div className="mt-10 grid gap-6 sm:grid-cols-2">
+        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {products.map((p, i) => (
-            <Reveal key={p.id} delay={(i % 2) * 0.1}>
+            <Reveal key={p.id} delay={(i % 3) * 0.1}>
               <ProductCard product={p} index={i} settings={settings} onAdd={add} />
             </Reveal>
           ))}

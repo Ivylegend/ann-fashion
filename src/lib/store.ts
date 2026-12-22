@@ -49,7 +49,10 @@ const OLD_TAGLINE =
 const TAGLINE =
   "Denim pieces cut and sewn by hand in small batches. Pick your size, order on WhatsApp, and we start sewing once pre-orders close.";
 
-const CATALOG_VERSION = 2;
+/** Earlier pieces with placeholder photos: off the shop, but can be set live again in /admin. */
+const RETIRED = ["jael-jacket", "jael-wide-leg", "jael-maxi-skirt", "jael-corset"];
+
+const CATALOG_VERSION = 3;
 
 /**
  * Data saved before these pieces existed doesn't pick up changes to the seed,
@@ -65,6 +68,9 @@ function upgrade(data: StoreData): StoreData {
     if (data.settings.whatsapp.replace(/\D/g, "") === PLACEHOLDER_WHATSAPP) data.settings.whatsapp = WHATSAPP;
   }
   if (from < 2 && data.settings.tagline === OLD_TAGLINE) data.settings.tagline = TAGLINE;
+  if (from < 3) {
+    for (const p of data.products) if (RETIRED.includes(p.id)) p.active = false;
+  }
   data.catalogVersion = CATALOG_VERSION;
   return data;
 }
@@ -97,7 +103,7 @@ const seed: StoreData = {
       description: "Boxy cropped denim jacket with raw hem and tonal stitching.",
       price: 45000,
       tone: "#3b5a80",
-      active: true,
+      active: false,
     },
     {
       id: "jael-wide-leg",
@@ -106,7 +112,7 @@ const seed: StoreData = {
       description: "High-rise, full-length wide leg with a clean front seam.",
       price: 38000,
       tone: "#24364f",
-      active: true,
+      active: false,
     },
     {
       id: "jael-maxi-skirt",
@@ -115,7 +121,7 @@ const seed: StoreData = {
       description: "Floor-length denim skirt with a back slit and patch pockets.",
       price: 32000,
       tone: "#5b7ca3",
-      active: true,
+      active: false,
     },
     {
       id: "jael-corset",
@@ -124,7 +130,7 @@ const seed: StoreData = {
       description: "Structured denim corset with boning and a lace-up back.",
       price: 28000,
       tone: "#7f9bbd",
-      active: true,
+      active: false,
     },
   ],
   orders: [],
