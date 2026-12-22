@@ -1,17 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { PublicOrder, Settings } from "@/lib/types";
-import { formatDate, money } from "@/lib/format";
+import type { PublicOrder, PublicSettings } from "@/lib/types";
+import { formatDate, money, sizeLabel } from "@/lib/format";
 import { Reveal, SectionLabel } from "./ui";
 
 const STATUS = {
-  awaiting: { label: "Awaiting payment", cls: "bg-thread/15 text-[#8a5a1c]" },
-  paid: { label: "Paid · in production queue", cls: "bg-emerald-700/10 text-emerald-800" },
+  awaiting: { label: "Order received", cls: "bg-thread/15 text-[#8a5a1c]" },
+  paid: { label: "Confirmed · in production queue", cls: "bg-emerald-700/10 text-emerald-800" },
   cancelled: { label: "Cancelled", cls: "bg-line text-muted" },
 };
 
-export function MyOrders({ codes, settings, refreshKey }: { codes: string[]; settings: Settings; refreshKey?: string }) {
+export function MyOrders({ codes, settings, refreshKey }: { codes: string[]; settings: PublicSettings; refreshKey?: string }) {
   const [orders, setOrders] = useState<PublicOrder[]>([]);
 
   useEffect(() => {
@@ -39,7 +39,7 @@ export function MyOrders({ codes, settings, refreshKey }: { codes: string[]; set
               <ul className="mt-4 space-y-1 text-sm text-muted">
                 {o.items.map((i) => (
                   <li key={`${i.productId}-${i.size}`}>
-                    {i.qty} × {i.name}, UK {i.size}
+                    {i.qty} × {i.name}, {sizeLabel(i.size)}
                   </li>
                 ))}
               </ul>

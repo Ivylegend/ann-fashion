@@ -57,12 +57,20 @@ export interface Order {
 }
 
 export interface StoreData {
+  /** Which one-time catalogue updates this saved data already has (see store.ts) */
+  catalogVersion?: number;
   settings: Settings;
   products: Product[];
   orders: Order[];
 }
 
-export type PublicStore = Omit<StoreData, "orders">;
+/** What the storefront gets. Bank details stay on the server while orders go through WhatsApp. */
+export type PublicSettings = Omit<Settings, "bank">;
+
+export interface PublicStore {
+  settings: PublicSettings;
+  products: Product[];
+}
 
 export interface PublicOrder {
   code: string;

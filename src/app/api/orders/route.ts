@@ -1,5 +1,9 @@
 import { readStore, updateStore, makeOrderCode } from "@/lib/store";
+import { MAX_SIZE_LENGTH, normalizeSize } from "@/lib/format";
 import type { Order, OrderItem, PublicOrder } from "@/lib/types";
+
+/** A problem with the order itself, as opposed to one with saving it. */
+class OrderError extends Error {}
 
 const clean = (v: unknown, max = 300) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
@@ -32,18 +36,19 @@ export async function POST(req: Request) {
 
   try {
     const order = await updateStore((data) => {
-      if (!data.settings.preordersOpen) throw new Error("Pre-orders are closed right now.");
+      if (!data.settings.preordersOpen) throw new OrderError("Pre-orders are closed right now.");
       const items: OrderItem[] = [];
       for (const raw of rawItems.slice(0, 30)) {
         const r = raw as Record<string, unknown>;
         const product = data.products.find((p) => p.id === r.productId && p.active);
-        const size = clean(r.size, 10);
+        // Any size is allowed: customers can type their own.
+        const size = normalizeSize(clean(r.size, MAX_SIZE_LENGTH));
         const qty = Math.floor(Number(r.qty));
-        if (!product || !data.settings.sizes.includes(size) || !(qty >= 1 && qty <= 20)) continue;
+        if (!product || !size || !(qty >= 1 && qty <= 20)) continue;
         // Price always comes from the server, never the browser.
         items.push({ productId: product.id, name: product.name, size, qty, price: product.price });
       }
-      if (items.length === 0) throw new Error("Your order is empty.");
+      if (items.length === 0) throw new OrderError("Your order is empty.");
 
       const order: Order = {
         code: makeOrderCode(new Set(data.orders.map((o) => o.code))),
@@ -64,6 +69,9 @@ export async function POST(req: Request) {
     });
     return Response.json(order, { status: 201 });
   } catch (e) {
-    return Response.json({ error: (e as Error).message }, { status: 400 });
+    if (e instanceof OrderError) return Response.json({ error: e.message }, { status: 400 });
+    // 503 tells the storefront to carry on over WhatsApp without an order code.
+    console.error("Could not save order:", e);
+    return Response.json({ error: (e as Error).message }, { status: 503 });
   }
 }

@@ -1,12 +1,12 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { readStore } from "@/lib/store";
+import { readPublicStore } from "@/lib/store";
 import { Storefront } from "@/components/Storefront";
 
 async function StoreLoader() {
   await connection();
-  const { settings, products } = await readStore();
-  return <Storefront settings={settings} products={products.filter((p) => p.active)} />;
+  const { settings, products } = await readPublicStore();
+  return <Storefront settings={settings} products={products} />;
 }
 
 function Loading() {

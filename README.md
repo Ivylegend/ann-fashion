@@ -1,6 +1,6 @@
 # Ann Levi Creations · Pre-order site
 
-A pre-order storefront for the Jael Collection. Customers pick pieces and sizes, place a pre-order, and pay by bank transfer using their order code as the narration. The owner view counts what to produce.
+A pre-order storefront for the Jael Collection. Customers pick pieces and pick or type a size, then place a pre-order that opens WhatsApp with the message already written. The owner view counts what to produce.
 
 Built with Next.js 16, TypeScript, Tailwind CSS v4 and Framer Motion.
 
@@ -29,4 +29,4 @@ Locally, data is saved to `data/store.json`. Vercel's file system is read-only, 
 2. In **Settings → Environment Variables**, add `ADMIN_PASSCODE` with a strong passcode. The owner view stays locked in production until it is set.
 3. Redeploy.
 
-Without a database, the shop still loads, but placing an order shows "the shop's database isn't connected".
+Without a database, the shop still loads and pre-orders still open WhatsApp, but they aren't saved: no order code, nothing in "My orders" or the owner view, and admin changes can't be saved.

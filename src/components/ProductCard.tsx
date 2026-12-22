@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Minus, Plus } from "lucide-react";
-import type { Product, Settings } from "@/lib/types";
-import { money } from "@/lib/format";
+import type { Product, PublicSettings } from "@/lib/types";
+import { MAX_SIZE_LENGTH, money, normalizeSize, sizeLabel } from "@/lib/format";
 import { Swatch } from "./Swatch";
 
 export function ProductCard({
@@ -15,10 +15,13 @@ export function ProductCard({
 }: {
   product: Product;
   index: number;
-  settings: Settings;
+  settings: PublicSettings;
   onAdd: (productId: string, size: string, qty: number) => void;
 }) {
-  const [size, setSize] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [custom, setCustom] = useState(false);
+  const [typed, setTyped] = useState("");
+  const size = custom ? normalizeSize(typed) : picked;
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
   const [nudge, setNudge] = useState(false);
@@ -38,7 +41,7 @@ export function ProductCard({
     <article className="group flex h-full flex-col overflow-hidden rounded-[1.75rem] border border-line bg-paper">
       <div className="overflow-hidden p-2.5">
         <motion.div whileHover={{ scale: 1.02 }} transition={{ duration: 0.5 }}>
-          <Swatch product={product} index={index} className="aspect-[4/3.4] w-full rounded-[1.3rem]" />
+          <Swatch product={product} index={index} className="aspect-[10/11] w-full rounded-[1.3rem]" />
         </motion.div>
       </div>
       <div className="flex flex-1 flex-col p-6 pt-4">
@@ -52,7 +55,7 @@ export function ProductCard({
           <div>
             <span className="label">Size (UK)</span>
             <motion.div
-              className="flex gap-2"
+              className="flex flex-wrap gap-2"
               animate={nudge ? { x: [0, -6, 6, -4, 4, 0] } : { x: 0 }}
               transition={{ duration: 0.45 }}
             >
@@ -60,10 +63,13 @@ export function ProductCard({
                 <button
                   key={s}
                   type="button"
-                  onClick={() => setSize(s)}
-                  aria-pressed={size === s}
+                  onClick={() => {
+                    setPicked(s);
+                    setCustom(false);
+                  }}
+                  aria-pressed={!custom && picked === s}
                   className={`h-11 w-11 rounded-full border text-sm font-semibold transition ${
-                    size === s
+                    !custom && picked === s
                       ? "border-denim bg-denim text-paper"
                       : nudge
                         ? "border-thread text-ink"
@@ -73,6 +79,16 @@ export function ProductCard({
                   {s}
                 </button>
               ))}
+              <button
+                type="button"
+                onClick={() => setCustom(true)}
+                aria-pressed={custom}
+                className={`h-11 rounded-full border px-4 text-sm font-semibold transition ${
+                  custom ? "border-denim bg-denim text-paper" : nudge ? "border-thread text-ink" : "border-line hover:border-ink"
+                }`}
+              >
+                Other
+              </button>
             </motion.div>
           </div>
           <div>
@@ -89,6 +105,21 @@ export function ProductCard({
           </div>
         </div>
 
+        {custom && (
+          <label className="mt-4 block">
+            <span className="label">Your size or measurements</span>
+            <input
+              autoFocus
+              className="field"
+              value={typed}
+              maxLength={MAX_SIZE_LENGTH}
+              onChange={(e) => setTyped(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && add()}
+              placeholder="e.g. 16, or bust 38, waist 32"
+            />
+          </label>
+        )}
+
         <button
           type="button"
           onClick={add}
@@ -103,16 +134,16 @@ export function ProductCard({
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: -18, opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className="flex items-center justify-center gap-2"
+              className="flex items-center justify-center gap-2 truncate px-5"
             >
               {added ? (
                 <>
                   <Check className="h-4 w-4" /> Added to your order
                 </>
               ) : nudge ? (
-                "Pick a size first"
+                custom ? "Type your size first" : "Pick a size first"
               ) : (
-                `Add to order${size ? ` · UK ${size}` : ""}`
+                `Add to order${size ? ` · ${sizeLabel(size)}` : ""}`
               )}
             </motion.span>
           </AnimatePresence>

@@ -1,7 +1,7 @@
 import "server-only";
 import { promises as fs } from "fs";
 import path from "path";
-import type { StoreData } from "./types";
+import type { Product, PublicStore, StoreData } from "./types";
 
 /**
  * Simple JSON-file store. Fine for local use and a single small server.
@@ -11,12 +11,70 @@ import type { StoreData } from "./types";
 const DATA_DIR = path.join(process.cwd(), "data");
 const DATA_FILE = path.join(DATA_DIR, "store.json");
 
+const PLACEHOLDER_WHATSAPP = "2340000000000";
+const WHATSAPP = "2347036823769";
+
+const denimDrop: Product[] = [
+  {
+    id: "jael-button-dress",
+    image: "/products/button-front-dress.webp",
+    name: "Jael Button-Front Dress",
+    description: "Soft, breathable & lightweight denim.",
+    price: 28000,
+    tone: "#1f2f55",
+    active: true,
+  },
+  {
+    id: "jael-top-skirt-set",
+    image: "/products/top-and-skirt-set.webp",
+    name: "Jael Top & Skirt Set",
+    description: "Soft, breathable & lightweight denim.",
+    price: 23000,
+    tone: "#1b2a52",
+    active: true,
+  },
+  {
+    id: "jael-peplum-trouser-set",
+    image: "/products/peplum-trouser-set.webp",
+    name: "Jael Peplum & Trouser Set",
+    description: "Soft, breathable & lightweight denim.",
+    price: 25000,
+    tone: "#1d62ad",
+    active: true,
+  },
+];
+
+const OLD_TAGLINE =
+  "Denim pieces cut and sewn by hand in small batches. Pick your size, pay by transfer, and we start sewing once pre-orders close.";
+const TAGLINE =
+  "Denim pieces cut and sewn by hand in small batches. Pick your size, order on WhatsApp, and we start sewing once pre-orders close.";
+
+const CATALOG_VERSION = 2;
+
+/**
+ * Data saved before these pieces existed doesn't pick up changes to the seed,
+ * so add them here. The version is saved with the next write, which means
+ * pieces the owner later removes in /admin stay removed.
+ */
+function upgrade(data: StoreData): StoreData {
+  const from = data.catalogVersion ?? 0;
+  if (from >= CATALOG_VERSION) return data;
+  if (from < 1) {
+    const missing = denimDrop.filter((n) => !data.products.some((p) => p.id === n.id));
+    data.products = [...structuredClone(missing), ...data.products];
+    if (data.settings.whatsapp.replace(/\D/g, "") === PLACEHOLDER_WHATSAPP) data.settings.whatsapp = WHATSAPP;
+  }
+  if (from < 2 && data.settings.tagline === OLD_TAGLINE) data.settings.tagline = TAGLINE;
+  data.catalogVersion = CATALOG_VERSION;
+  return data;
+}
+
 const seed: StoreData = {
+  catalogVersion: CATALOG_VERSION,
   settings: {
     brandName: "Ann Levi Creations",
     collectionName: "Jael Collection",
-    tagline:
-      "Denim pieces cut and sewn by hand in small batches. Pick your size, pay by transfer, and we start sewing once pre-orders close.",
+    tagline: TAGLINE,
     preordersOpen: true,
     closesAt: "",
     sizes: ["10", "12", "14"],
@@ -26,11 +84,12 @@ const seed: StoreData = {
       accountName: "Ann Levi Creations",
       accountNumber: "0000000000",
     },
-    whatsapp: "2340000000000",
+    whatsapp: WHATSAPP,
     instagram: "annlevicreations",
     deliveryNote: "Delivery fee is confirmed on WhatsApp once your piece is ready.",
   },
   products: [
+    ...denimDrop,
     {
       id: "jael-jacket",
       image: "/products/jacket.jpg",
@@ -124,7 +183,7 @@ function withFileLock<T>(fn: () => Promise<T>): Promise<T> {
 
 async function readFileStore(): Promise<StoreData> {
   try {
-    return JSON.parse(await fs.readFile(DATA_FILE, "utf8")) as StoreData;
+    return upgrade(JSON.parse(await fs.readFile(DATA_FILE, "utf8")) as StoreData);
   } catch {
     try {
       await fs.mkdir(DATA_DIR, { recursive: true });
@@ -141,9 +200,17 @@ async function readFileStore(): Promise<StoreData> {
 export async function readStore(): Promise<StoreData> {
   if (!useRedis) return readFileStore();
   const raw = await redis<string | null>("GET", DATA_KEY);
-  if (raw) return JSON.parse(raw) as StoreData;
+  if (raw) return upgrade(JSON.parse(raw) as StoreData);
   await redis("SET", DATA_KEY, JSON.stringify(seed), "NX");
   return structuredClone(seed);
+}
+
+/** The parts of the store that are safe to send to customers. */
+export async function readPublicStore(): Promise<PublicStore> {
+  const { settings, products } = await readStore();
+  const publicSettings: PublicStore["settings"] & { bank?: unknown } = { ...settings };
+  delete publicSettings.bank;
+  return { settings: publicSettings, products: products.filter((p) => p.active) };
 }
 
 export function updateStore<T>(mutate: (data: StoreData) => T | Promise<T>): Promise<T> {

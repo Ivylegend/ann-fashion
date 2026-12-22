@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowDown, AtSign, Scissors, Ruler, Landmark, ShoppingBag } from "lucide-react";
-import type { Order, OrderItem, Product, Settings } from "@/lib/types";
+import { ArrowDown, AtSign, Scissors, Ruler, MessageCircle, ShoppingBag } from "lucide-react";
+import type { Order, OrderItem, Product, PublicSettings } from "@/lib/types";
 import { money } from "@/lib/format";
 import { Swatch } from "./Swatch";
 import { ProductCard } from "./ProductCard";
@@ -22,7 +22,7 @@ const CART_KEY = "alc-cart";
 const CODES_KEY = "alc-order-codes";
 
 
-export function Storefront({ settings, products }: { settings: Settings; products: Product[] }) {
+export function Storefront({ settings, products }: { settings: PublicSettings; products: Product[] }) {
   const [cart, setCart] = useState<CartLine[]>([]);
   const [placed, setPlaced] = useState<Order | null>(null);
   const [codes, setCodes] = useState<string[]>([]);
@@ -64,6 +64,7 @@ export function Storefront({ settings, products }: { settings: Settings; product
   const onPlaced = (order: Order) => {
     setPlaced(order);
     saveCart([]);
+    if (!order.code) return; // sent on WhatsApp only, nothing saved to look up later
     const next = [order.code, ...codes.filter((c) => c !== order.code)].slice(0, 20);
     setCodes(next);
     localStorage.setItem(CODES_KEY, JSON.stringify(next));
@@ -189,7 +190,7 @@ export function Storefront({ settings, products }: { settings: Settings; product
       <div className="overflow-hidden border-y border-line bg-denim-deep py-3 text-paper">
         <div className="marquee flex w-max gap-10 whitespace-nowrap font-display text-lg italic">
           {Array.from({ length: 2 }).flatMap((_, k) =>
-            ["Cut & sewn by hand", "Small batches", `UK ${settings.sizes.join(" · ")}`, "Pay by bank transfer", "Made to order"].map((t) => (
+            ["Cut & sewn by hand", "Small batches", `UK ${settings.sizes.join(" · ")}`, "Order on WhatsApp", "Made to order"].map((t) => (
               <span key={`${k}-${t}`} className="flex items-center gap-10">
                 {t} <Scissors className="h-4 w-4 text-thread" />
               </span>
@@ -203,8 +204,8 @@ export function Storefront({ settings, products }: { settings: Settings; product
         <SectionLabel>How pre-orders work</SectionLabel>
         <div className="mt-8 grid gap-5 md:grid-cols-3">
           {[
-            { icon: Ruler, title: "Choose your size", body: `Every piece comes in UK sizes ${listJoin(settings.sizes)}.` },
-            { icon: Landmark, title: "Pay by bank transfer", body: `Send the total to our ${settings.bank.bankName} account and use your order code as the narration.` },
+            { icon: Ruler, title: "Choose your size", body: `Pick UK ${listJoin(settings.sizes)}, or choose Other and type your own size or measurements.` },
+            { icon: MessageCircle, title: "Order on WhatsApp", body: "Fill in your details and WhatsApp opens with your order written out. Press send and we take it from there." },
             { icon: Scissors, title: "We sew, you wear", body: "Production starts when pre-orders close. We message you when your piece is ready." },
           ].map((s, i) => (
             <Reveal key={s.title} delay={i * 0.1}>
@@ -264,7 +265,7 @@ export function Storefront({ settings, products }: { settings: Settings; product
   );
 }
 
-function ClosedNotice({ settings }: { settings: Settings }) {
+function ClosedNotice({ settings }: { settings: PublicSettings }) {
   return (
     <div className="mt-8 rounded-2xl border border-thread/40 bg-thread/10 p-5 text-sm leading-relaxed">
       <strong>Pre-orders are closed for now.</strong> Follow{" "}

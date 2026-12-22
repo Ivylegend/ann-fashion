@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Download, ExternalLink, Loader2, Lock, LogOut, Plus, Search, Trash2 } from "lucide-react";
 import type { Order, OrderItem, PaymentStatus, Product, Settings, StoreData } from "@/lib/types";
-import { formatDate, money } from "@/lib/format";
+import { formatDate, MAX_SIZE_LENGTH, money, normalizeSize, sizeLabel } from "@/lib/format";
 
 const KEY = "alc-admin-key";
 const TABS = ["Production", "Orders", "Add order", "Prices & settings"] as const;
@@ -214,7 +214,7 @@ function Production({ data }: { data: StoreData }) {
               <tr className="border-b border-line text-left text-xs uppercase tracking-[0.14em] text-muted">
                 <th className="px-5 py-4 font-semibold">Piece</th>
                 {sizes.map((s) => (
-                  <th key={s} className="px-4 py-4 text-center font-semibold">UK {s}</th>
+                  <th key={s} className="px-4 py-4 text-center font-semibold">{sizeLabel(s)}</th>
                 ))}
                 <th className="px-5 py-4 text-right font-semibold">Count</th>
               </tr>
@@ -299,7 +299,7 @@ function Orders({ data, act }: { data: StoreData; act: Act }) {
         o.email ?? "",
         o.city,
         o.address,
-        o.items.map((i) => `${i.qty}x ${i.name} UK${i.size}`).join("; "),
+        o.items.map((i) => `${i.qty}x ${i.name} ${sizeLabel(i.size)}`).join("; "),
         String(o.total),
         o.status,
         o.source,
@@ -368,7 +368,7 @@ function Orders({ data, act }: { data: StoreData; act: Act }) {
               <div className="mt-3 flex flex-wrap gap-2">
                 {o.items.map((i) => (
                   <span key={`${i.productId}-${i.size}`} className="rounded-full bg-cream px-3 py-1 text-xs">
-                    {i.qty} × {i.name} · UK {i.size}
+                    {i.qty} × {i.name} · {sizeLabel(i.size)}
                   </span>
                 ))}
               </div>
@@ -414,7 +414,7 @@ function AddOrder({ data, act, onDone }: { data: StoreData; act: Act; onDone: ()
   const [lines, setLines] = useState([blankLine()]);
   const items: OrderItem[] = lines.flatMap((l) => {
     const p = products.find((p) => p.id === l.productId);
-    return p ? [{ productId: p.id, name: p.name, size: l.size, qty: l.qty, price: p.price }] : [];
+    return p ? [{ productId: p.id, name: p.name, size: normalizeSize(l.size), qty: l.qty, price: p.price }] : [];
   });
   const total = items.reduce((s, i) => s + i.price * i.qty, 0);
 
@@ -456,19 +456,20 @@ function AddOrder({ data, act, onDone }: { data: StoreData; act: Act; onDone: ()
 
         <div className="sm:col-span-2">
           <span className="label">Pieces</span>
+          <datalist id="admin-sizes">
+            {settings.sizes.map((s) => (
+              <option key={s} value={s} />
+            ))}
+          </datalist>
           <div className="space-y-3">
             {lines.map((l, idx) => (
-              <div key={idx} className="grid grid-cols-[1fr_90px_80px_36px] gap-2">
+              <div key={idx} className="grid grid-cols-[1fr_120px_80px_36px] gap-2">
                 <select className="field" value={l.productId} onChange={(e) => setLines(lines.map((x, i) => (i === idx ? { ...x, productId: e.target.value } : x)))}>
                   {products.map((p) => (
                     <option key={p.id} value={p.id}>{p.name}</option>
                   ))}
                 </select>
-                <select className="field" value={l.size} onChange={(e) => setLines(lines.map((x, i) => (i === idx ? { ...x, size: e.target.value } : x)))}>
-                  {settings.sizes.map((s) => (
-                    <option key={s} value={s}>UK {s}</option>
-                  ))}
-                </select>
+                <input required aria-label="Size" list="admin-sizes" maxLength={MAX_SIZE_LENGTH} className="field" value={l.size} onChange={(e) => setLines(lines.map((x, i) => (i === idx ? { ...x, size: e.target.value } : x)))} />
                 <input type="number" min={1} max={50} className="field" value={l.qty} onChange={(e) => setLines(lines.map((x, i) => (i === idx ? { ...x, qty: Math.max(1, Number(e.target.value)) } : x)))} />
                 <button type="button" aria-label="Remove line" disabled={lines.length === 1} onClick={() => setLines(lines.filter((_, i) => i !== idx))} className="grid place-items-center text-muted hover:text-red-700 disabled:opacity-30">
                   <Trash2 className="h-4 w-4" />
@@ -576,9 +577,6 @@ function SettingsPanel({ data, act }: { data: StoreData; act: Act }) {
           <TextField label="Collection name" value={s.collectionName} onChange={(v) => setS({ ...s, collectionName: v })} />
           <TextField label="Sizes (comma separated)" value={sizesText} onChange={setSizesText} />
           <TextField label="Tagline" className="sm:col-span-2" value={s.tagline} onChange={(v) => setS({ ...s, tagline: v })} />
-          <TextField label="Bank" value={s.bank.bankName} onChange={(v) => setS({ ...s, bank: { ...s.bank, bankName: v } })} />
-          <TextField label="Account name" value={s.bank.accountName} onChange={(v) => setS({ ...s, bank: { ...s.bank, accountName: v } })} />
-          <TextField label="Account number" value={s.bank.accountNumber} onChange={(v) => setS({ ...s, bank: { ...s.bank, accountNumber: v } })} />
           <TextField label="WhatsApp number (with country code)" value={s.whatsapp} onChange={(v) => setS({ ...s, whatsapp: v })} />
           <TextField label="Instagram handle" value={s.instagram} onChange={(v) => setS({ ...s, instagram: v.replace(/^@/, "") })} />
           <TextField label="Currency code" value={s.currency} onChange={(v) => setS({ ...s, currency: v.toUpperCase() })} />

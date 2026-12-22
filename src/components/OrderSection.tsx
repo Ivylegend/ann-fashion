@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Loader2, MessageCircle, Minus, Plus, X } from "lucide-react";
-import type { Order, OrderItem, Settings } from "@/lib/types";
-import { money, orderSummaryText, whatsappLink } from "@/lib/format";
+import type { Order, OrderItem, PublicSettings } from "@/lib/types";
+import { money, orderSummaryText, orderWhatsappLink, sizeLabel, whatsappLink } from "@/lib/format";
 import { SectionLabel } from "./ui";
 
 const empty = { name: "", phone: "", email: "", city: "", address: "", notes: "" };
@@ -15,7 +15,7 @@ export function OrderSection({
   setQty,
   onPlaced,
 }: {
-  settings: Settings;
+  settings: PublicSettings;
   items: OrderItem[];
   setQty: (index: number, qty: number) => void;
   onPlaced: (o: Order) => void;
@@ -23,6 +23,7 @@ export function OrderSection({
   const [form, setForm] = useState(empty);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [failed, setFailed] = useState(false);
   const total = items.reduce((s, i) => s + i.price * i.qty, 0);
   const open = settings.preordersOpen;
 
@@ -32,21 +33,37 @@ export function OrderSection({
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    setFailed(false);
     if (items.length === 0) return setError("Add at least one piece to your order first.");
     if (!open) return;
     setBusy(true);
+    // Open the tab during the click: browsers block pop-ups opened after the request finishes.
+    const chat = window.open("", "_blank");
     try {
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...form, items: items.map(({ productId, size, qty }) => ({ productId, size, qty })) }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Something went wrong");
-      onPlaced(data as Order);
+      let order: Order;
+      if (res.status >= 500) {
+        // Couldn't be saved, but the order can still reach the shop on WhatsApp.
+        order = { ...form, code: "", items, total, status: "awaiting", source: "web", createdAt: new Date().toISOString() };
+      } else {
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Something went wrong");
+        order = data as Order;
+      }
+      if (chat) {
+        chat.opener = null;
+        chat.location.href = orderWhatsappLink(settings, order);
+      }
+      onPlaced(order);
       setForm(empty);
     } catch (err) {
+      chat?.close();
       setError((err as Error).message);
+      setFailed(true);
     } finally {
       setBusy(false);
     }
@@ -86,7 +103,7 @@ export function OrderSection({
                         <div className="flex-1">
                           <div className="font-medium">{it.name}</div>
                           <div className="text-sm text-paper/60">
-                            UK {it.size} · {money(it.price, settings.currency)}
+                            {sizeLabel(it.size)} · {money(it.price, settings.currency)}
                           </div>
                         </div>
                         <div className="flex items-center rounded-full border border-white/20">
@@ -121,7 +138,7 @@ export function OrderSection({
         <form onSubmit={submit} className="rounded-3xl border border-line bg-paper p-6 md:p-8">
           {!open && (
             <div className="mb-6 rounded-2xl bg-thread/10 p-4 text-sm leading-relaxed">
-              Pre-orders are closed, so we can&apos;t take payment right now. Fill this in and send the summary to us on WhatsApp
+              Pre-orders are closed, so we can&apos;t take new orders right now. Fill this in and send the summary to us on WhatsApp
               and we&apos;ll keep you first in line.
             </div>
           )}
@@ -150,6 +167,14 @@ export function OrderSection({
             {error && (
               <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-5 text-sm text-red-700">
                 {error}
+                {failed && (
+                  <>
+                    {" "}
+                    <a href={whatsappLink(settings.whatsapp, waText)} target="_blank" rel="noreferrer" className="font-medium underline">
+                      Send your order on WhatsApp instead
+                    </a>
+                  </>
+                )}
               </motion.p>
             )}
           </AnimatePresence>
@@ -176,7 +201,7 @@ export function OrderSection({
             </a>
           )}
           <p className="mt-4 text-center text-xs text-muted">
-            You&apos;ll get an order code and our {settings.bank.bankName} account details on the next screen.
+            WhatsApp opens with your order written out. Just press send.
           </p>
         </form>
       </div>

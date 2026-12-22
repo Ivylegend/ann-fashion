@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Copy, MessageCircle, X } from "lucide-react";
-import type { Order, Settings } from "@/lib/types";
-import { money, orderSummaryText, whatsappLink } from "@/lib/format";
+import type { Order, PublicSettings } from "@/lib/types";
+import { money, orderWhatsappLink, sizeLabel } from "@/lib/format";
 
-export function Confirmation({ order, settings, onClose }: { order: Order | null; settings: Settings; onClose: () => void }) {
+export function Confirmation({ order, settings, onClose }: { order: Order | null; settings: PublicSettings; onClose: () => void }) {
   return (
     <AnimatePresence>
       {order && (
@@ -41,49 +41,47 @@ export function Confirmation({ order, settings, onClose }: { order: Order | null
               <Check className="h-7 w-7" />
             </motion.div>
             <h2 id="confirm-title" className="mt-5 font-display text-3xl">
-              Order received
+              Almost done
             </h2>
             <p className="mt-2 text-muted">
-              Thank you, {order.name.split(" ")[0]}. Send the total to the account below and put your order code as the
-              transfer narration so we can match it.
+              Thank you, {order.name.split(" ")[0]}. Press send in WhatsApp so we get your order, and we&apos;ll confirm
+              everything with you there.
             </p>
 
-            <div className="mt-6 rounded-2xl bg-denim-deep p-5 text-paper twill">
-              <div className="text-xs uppercase tracking-[0.18em] text-paper/60">Order code · use as narration</div>
-              <div className="mt-1 flex items-center justify-between">
-                <span className="font-mono text-3xl font-semibold tracking-wider">{order.code}</span>
-                <CopyButton value={order.code} dark />
+            {order.code && (
+              <div className="mt-6 rounded-2xl bg-denim-deep p-5 text-paper twill">
+                <div className="text-xs uppercase tracking-[0.18em] text-paper/60">Order code</div>
+                <div className="mt-1 flex items-center justify-between">
+                  <span className="font-mono text-3xl font-semibold tracking-wider">{order.code}</span>
+                  <CopyButton value={order.code} />
+                </div>
               </div>
-            </div>
-
-            <dl className="mt-4 divide-y divide-line rounded-2xl border border-line">
-              <Row label="Amount" value={money(order.total, settings.currency)} copy={String(order.total)} strong />
-              <Row label="Bank" value={settings.bank.bankName} />
-              <Row label="Account name" value={settings.bank.accountName} />
-              <Row label="Account number" value={settings.bank.accountNumber} copy={settings.bank.accountNumber} mono />
-            </dl>
+            )}
 
             <ul className="mt-5 space-y-1 text-sm text-muted">
               {order.items.map((i) => (
                 <li key={`${i.productId}-${i.size}`}>
-                  {i.qty} × {i.name}, UK {i.size}
+                  {i.qty} × {i.name}, {sizeLabel(i.size)}
                 </li>
               ))}
             </ul>
+            <div className="mt-4 flex items-baseline justify-between border-t border-line pt-4">
+              <span className="text-sm text-muted">Total</span>
+              <span className="font-display text-2xl">{money(order.total, settings.currency)}</span>
+            </div>
 
             <a
-              href={whatsappLink(
-                settings.whatsapp,
-                orderSummaryText({ settings, items: order.items, total: order.total, code: order.code, name: order.name }) +
-                  "\n\nI've made the transfer.",
-              )}
+              href={orderWhatsappLink(settings, order)}
               target="_blank"
               rel="noreferrer"
               className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#1f7a4d] font-medium text-paper"
             >
-              <MessageCircle className="h-5 w-5" /> Send payment proof on WhatsApp
+              <MessageCircle className="h-5 w-5" /> Send order on WhatsApp
             </a>
-            <p className="mt-3 text-center text-xs text-muted">This order is saved under “My orders” on this device.</p>
+            <p className="mt-3 text-center text-xs text-muted">
+              Tap above if WhatsApp didn&apos;t open.
+              {order.code && " This order is saved under “My orders” on this device."}
+            </p>
           </motion.div>
         </motion.div>
       )}
@@ -91,19 +89,7 @@ export function Confirmation({ order, settings, onClose }: { order: Order | null
   );
 }
 
-function Row({ label, value, copy, mono, strong }: { label: string; value: string; copy?: string; mono?: boolean; strong?: boolean }) {
-  return (
-    <div className="flex items-center justify-between gap-4 px-4 py-3">
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className={`flex items-center gap-2 text-right ${mono ? "font-mono tracking-wide" : ""} ${strong ? "font-semibold" : ""}`}>
-        {value}
-        {copy && <CopyButton value={copy} />}
-      </dd>
-    </div>
-  );
-}
-
-function CopyButton({ value, dark }: { value: string; dark?: boolean }) {
+function CopyButton({ value }: { value: string }) {
   const [done, setDone] = useState(false);
   return (
     <button
@@ -114,7 +100,7 @@ function CopyButton({ value, dark }: { value: string; dark?: boolean }) {
         setDone(true);
         setTimeout(() => setDone(false), 1400);
       }}
-      className={`grid h-8 w-8 place-items-center rounded-full transition ${dark ? "bg-white/10 hover:bg-white/20" : "bg-cream hover:bg-line"}`}
+      className="grid h-8 w-8 place-items-center rounded-full bg-white/10 transition hover:bg-white/20"
     >
       {done ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
     </button>
