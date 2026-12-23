@@ -15,7 +15,7 @@ const manrope = Manrope({
 
 export const metadata: Metadata = {
   title: "Jael Collection · Ann Levi Creations",
-  description: "Pre-order handmade denim pieces from Ann Levi Creations.",
+  description: "Pre-order soft, breathable & lightweight denim pieces from Ann Levi Creations, sewn in batches.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

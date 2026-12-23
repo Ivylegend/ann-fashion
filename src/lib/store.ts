@@ -27,7 +27,7 @@ const denimDrop: Product[] = [
   {
     id: "jael-top-skirt-set",
     image: "/products/top-and-skirt-set.webp",
-    name: "Jael Top & Skirt Set",
+    name: "Jael Crop Top & Skirt",
     description: "Soft, breathable & lightweight denim.",
     price: 23000,
     tone: "#1b2a52",
@@ -36,7 +36,7 @@ const denimDrop: Product[] = [
   {
     id: "jael-peplum-trouser-set",
     image: "/products/peplum-trouser-set.webp",
-    name: "Jael Peplum & Trouser Set",
+    name: "Jael Peplum & Palazzo Set",
     description: "Soft, breathable & lightweight denim.",
     price: 25000,
     tone: "#1d62ad",
@@ -44,15 +44,23 @@ const denimDrop: Product[] = [
   },
 ];
 
-const OLD_TAGLINE =
-  "Denim pieces cut and sewn by hand in small batches. Pick your size, pay by transfer, and we start sewing once pre-orders close.";
+const OLD_TAGLINES = [
+  "Denim pieces cut and sewn by hand in small batches. Pick your size, pay by transfer, and we start sewing once pre-orders close.",
+  "Denim pieces cut and sewn by hand in small batches. Pick your size, order on WhatsApp, and we start sewing once pre-orders close.",
+];
 const TAGLINE =
-  "Denim pieces cut and sewn by hand in small batches. Pick your size, order on WhatsApp, and we start sewing once pre-orders close.";
+  "Soft, breathable & lightweight denim, sewn in batches. Pick your size, order on WhatsApp, and we start sewing once pre-orders close.";
+
+/** Old name -> new name. Names the owner has edited in /admin are left alone. */
+const RENAMED: Record<string, string> = {
+  "Jael Top & Skirt Set": "Jael Crop Top & Skirt",
+  "Jael Peplum & Trouser Set": "Jael Peplum & Palazzo Set",
+};
 
 /** Earlier pieces with placeholder photos: off the shop, but can be set live again in /admin. */
 const RETIRED = ["jael-jacket", "jael-wide-leg", "jael-maxi-skirt", "jael-corset"];
 
-const CATALOG_VERSION = 3;
+const CATALOG_VERSION = 4;
 
 /**
  * Data saved before these pieces existed doesn't pick up changes to the seed,
@@ -67,9 +75,12 @@ function upgrade(data: StoreData): StoreData {
     data.products = [...structuredClone(missing), ...data.products];
     if (data.settings.whatsapp.replace(/\D/g, "") === PLACEHOLDER_WHATSAPP) data.settings.whatsapp = WHATSAPP;
   }
-  if (from < 2 && data.settings.tagline === OLD_TAGLINE) data.settings.tagline = TAGLINE;
   if (from < 3) {
     for (const p of data.products) if (RETIRED.includes(p.id)) p.active = false;
+  }
+  if (from < 4) {
+    if (OLD_TAGLINES.includes(data.settings.tagline)) data.settings.tagline = TAGLINE;
+    for (const p of data.products) p.name = RENAMED[p.name] ?? p.name;
   }
   data.catalogVersion = CATALOG_VERSION;
   return data;

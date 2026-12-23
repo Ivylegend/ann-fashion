@@ -186,7 +186,7 @@ export function Storefront({ settings, products }: { settings: PublicSettings; p
       <div className="overflow-hidden border-y border-line bg-denim-deep py-3 text-paper">
         <div className="marquee flex w-max gap-10 whitespace-nowrap font-display text-lg italic">
           {Array.from({ length: 2 }).flatMap((_, k) =>
-            ["Cut & sewn by hand", "Small batches", `UK ${settings.sizes.join(" · ")}`, "Order on WhatsApp", "Made to order"].map((t) => (
+            ["Soft, breathable & lightweight denim", "Sewn in batches", `UK ${settings.sizes.join(" · ")}`, "Order on WhatsApp", "Made to order"].map((t) => (
               <span key={`${k}-${t}`} className="flex items-center gap-10">
                 {t} <Scissors className="h-4 w-4 text-thread" />
               </span>
@@ -252,7 +252,7 @@ export function Storefront({ settings, products }: { settings: PublicSettings; p
           >
             <AtSign className="h-4 w-4" /> @{settings.instagram}
           </a>
-          <span>© {new Date().getFullYear()} · Handmade in Nigeria</span>
+          <span>© {new Date().getFullYear()} · Made in Nigeria</span>
         </div>
       </footer>
 
